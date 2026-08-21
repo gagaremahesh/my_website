@@ -1,0 +1,2446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<meta name="theme-color" content="#16a34a">
+
+<title>CleanCity - Smart Garbage Reporting</title>
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Leaflet Map -->
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+</script>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* =========================
+   GENERAL
+========================= */
+
+.hidden-page {
+  display: none !important;
+}
+
+.page {
+  min-height: 100vh;
+}
+
+/* =========================
+   MAP
+========================= */
+
+#map {
+  height: 330px;
+  width: 100%;
+  border-radius: 16px;
+  z-index: 1;
+}
+
+/* =========================
+   UPLOAD
+========================= */
+
+.upload-box {
+  border: 2px dashed #cbd5e1;
+  border-radius: 18px;
+  min-height: 220px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  background: #f8fafc;
+
+  transition: 0.2s;
+}
+
+.upload-box:hover {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+/* =========================
+   STEPS
+========================= */
+
+.step {
+  width: 36px;
+  height: 36px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: #e5e7eb;
+  color: #6b7280;
+
+  font-weight: bold;
+}
+
+.step.active {
+  background: #16a34a;
+  color: white;
+}
+
+.step.done {
+  background: #15803d;
+  color: white;
+}
+
+.step-line {
+  height: 3px;
+  flex: 1;
+  background: #e5e7eb;
+}
+
+.step-line.active {
+  background: #16a34a;
+}
+
+/* =========================
+   ADMIN
+========================= */
+
+.admin-card {
+  transition: 0.2s;
+}
+
+.admin-card:hover {
+  transform: translateY(-2px);
+}
+
+/* =========================
+   STATUS
+========================= */
+
+.status-pending {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.status-progress {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-resolved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+/* =========================
+   MOBILE
+========================= */
+
+@media(max-width:640px) {
+
+  #map {
+    height: 280px;
+  }
+
+  .upload-box {
+    min-height: 180px;
+  }
+
+}
+
+</style>
+</head>
+
+
+<body class="bg-slate-50 text-slate-800">
+
+
+<!-- =====================================================
+     USER WEBSITE
+===================================================== -->
+
+<div id="userPage" class="page">
+
+
+  <!-- NAVBAR -->
+
+  <header class="bg-green-700 text-white shadow-lg sticky top-0 z-50">
+
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 py-4">
+
+      <div class="flex items-center justify-between">
+
+        <div class="flex items-center gap-3">
+
+          <div
+            class="w-11 h-11 bg-white text-green-700 rounded-xl
+                   flex items-center justify-center text-2xl"
+          >
+            🗑️
+          </div>
+
+          <div>
+
+            <h1 class="text-xl font-bold">
+              CleanCity
+            </h1>
+
+            <p class="text-xs text-green-100">
+              Cleaner city, better life
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <button
+          onclick="showAdminLogin()"
+          class="bg-white text-green-700 hover:bg-green-50
+                 px-4 py-2.5 rounded-xl font-bold text-sm
+                 transition"
+        >
+          ⚙️ Admin
+        </button>
+
+      </div>
+
+    </nav>
+
+  </header>
+
+
+  <!-- HERO -->
+
+  <section
+    class="bg-gradient-to-br from-green-700 to-emerald-500
+           text-white"
+  >
+
+    <div
+      class="max-w-7xl mx-auto px-4 sm:px-6 py-12"
+    >
+
+      <div class="max-w-3xl">
+
+        <span
+          class="inline-block bg-white/10 px-4 py-2
+                 rounded-full text-sm mb-4"
+        >
+          🌱 Community Powered
+        </span>
+
+        <h2
+          class="text-4xl sm:text-5xl font-extrabold leading-tight"
+        >
+          Report Garbage.
+          <span class="text-green-100">
+            Keep Your City Clean.
+          </span>
+        </h2>
+
+        <p class="mt-5 text-green-50 text-lg">
+
+          Report garbage problems quickly by uploading
+          a photo, adding a description, and selecting
+          the location.
+
+        </p>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- MAIN -->
+
+  <main
+    class="max-w-7xl mx-auto px-4 sm:px-6 py-8"
+  >
+
+    <div
+      class="grid grid-cols-1 lg:grid-cols-3 gap-8"
+    >
+
+
+      <!-- REPORT FORM -->
+
+      <section
+        class="lg:col-span-2 bg-white rounded-2xl
+               shadow-sm border overflow-hidden"
+      >
+
+        <div class="p-6 border-b">
+
+          <h2 class="text-2xl font-bold">
+            Report Garbage
+          </h2>
+
+          <p class="text-gray-500 text-sm mt-1">
+            Complete the steps below.
+          </p>
+
+        </div>
+
+
+        <!-- PROGRESS -->
+
+        <div class="p-6 pb-2">
+
+          <div class="flex items-center gap-2">
+
+            <div id="step1" class="step active">
+              1
+            </div>
+
+            <div id="line1" class="step-line"></div>
+
+            <div id="step2" class="step">
+              2
+            </div>
+
+            <div id="line2" class="step-line"></div>
+
+            <div id="step3" class="step">
+              3
+            </div>
+
+          </div>
+
+
+          <div
+            class="flex justify-between text-xs
+                   text-gray-400 mt-2"
+          >
+
+            <span>Photo</span>
+
+            <span>Details</span>
+
+            <span>Location</span>
+
+          </div>
+
+        </div>
+
+
+        <!-- FORM -->
+
+        <form
+          id="reportForm"
+          class="p-6"
+        >
+
+
+          <!-- STEP 1 -->
+
+          <div id="photoStep">
+
+            <label class="block font-bold mb-3">
+
+              📸 Garbage Photo
+              <span class="text-red-500">*</span>
+
+            </label>
+
+
+            <label
+              for="image"
+              class="upload-box"
+            >
+
+              <div
+                id="uploadText"
+                class="text-center"
+              >
+
+                <div class="text-5xl">
+                  📷
+                </div>
+
+                <p class="font-bold mt-3">
+                  Add a photo
+                </p>
+
+                <p class="text-sm text-gray-500 mt-1">
+                  Take a photo or choose from gallery
+                </p>
+
+                <span
+                  class="inline-block mt-4 bg-green-600
+                         text-white px-5 py-2 rounded-lg
+                         font-semibold"
+                >
+                  Choose Photo
+                </span>
+
+              </div>
+
+
+              <img
+                id="imagePreview"
+                class="hidden w-full h-64
+                       object-cover rounded-xl"
+                alt="Garbage preview"
+              >
+
+            </label>
+
+
+            <input
+              type="file"
+              id="image"
+              accept="image/*"
+              capture="environment"
+              class="hidden"
+              required
+            >
+
+
+            <button
+              type="button"
+              id="removeImage"
+              onclick="removePhoto()"
+              class="hidden mt-3 text-red-600 text-sm font-bold"
+            >
+              ✕ Remove Photo
+            </button>
+
+
+            <button
+              type="button"
+              id="photoNext"
+              onclick="nextStep(2)"
+              disabled
+              class="w-full mt-6 bg-green-600
+                     hover:bg-green-700 disabled:bg-gray-300
+                     text-white py-3 rounded-xl font-bold"
+            >
+              Continue →
+            </button>
+
+          </div>
+
+
+          <!-- STEP 2 -->
+
+          <div id="detailsStep" class="hidden">
+
+            <label
+              for="description"
+              class="block font-bold mb-3"
+            >
+              📝 Description
+              <span class="text-red-500">*</span>
+            </label>
+
+
+            <textarea
+              id="description"
+              rows="6"
+              maxlength="500"
+              placeholder="Example: Large pile of garbage near the main road..."
+              class="w-full border rounded-xl p-4
+                     focus:ring-2 focus:ring-green-500
+                     outline-none resize-y"
+            ></textarea>
+
+
+            <div
+              class="text-right text-xs text-gray-400 mt-1"
+            >
+              <span id="counter">0</span>/500
+            </div>
+
+
+            <div class="flex gap-3 mt-5">
+
+              <button
+                type="button"
+                onclick="nextStep(1)"
+                class="flex-1 border py-3 rounded-xl font-bold"
+              >
+                ← Back
+              </button>
+
+              <button
+                type="button"
+                onclick="nextStep(3)"
+                id="detailsNext"
+                disabled
+                class="flex-1 bg-green-600
+                       disabled:bg-gray-300
+                       text-white py-3 rounded-xl font-bold"
+              >
+                Continue →
+              </button>
+
+            </div>
+
+          </div>
+
+
+          <!-- STEP 3 -->
+
+          <div id="locationStep" class="hidden">
+
+            <div
+              class="flex flex-col sm:flex-row
+                     justify-between gap-3 mb-4"
+            >
+
+              <div>
+
+                <h3 class="font-bold">
+                  📍 Select Location
+                </h3>
+
+                <p class="text-sm text-gray-500">
+                  Use GPS or tap the map.
+                </p>
+
+              </div>
+
+
+              <button
+                type="button"
+                onclick="getLocation()"
+                class="bg-blue-600 hover:bg-blue-700
+                       text-white px-4 py-3 rounded-xl
+                       font-bold"
+              >
+                📍 Use My Location
+              </button>
+
+            </div>
+
+
+            <!-- MAP -->
+
+            <div id="map"></div>
+
+
+            <div
+              class="bg-gray-50 rounded-xl p-4 mt-4"
+            >
+
+              <p
+                id="locationText"
+                class="text-sm text-gray-600"
+              >
+                No location selected.
+              </p>
+
+              <p
+                id="accuracy"
+                class="text-xs text-gray-400 mt-1"
+              ></p>
+
+            </div>
+
+
+            <input
+              type="hidden"
+              id="latitude"
+            >
+
+            <input
+              type="hidden"
+              id="longitude"
+            >
+
+
+            <div class="flex gap-3 mt-5">
+
+              <button
+                type="button"
+                onclick="nextStep(2)"
+                class="flex-1 border py-3 rounded-xl font-bold"
+              >
+                ← Back
+              </button>
+
+              <button
+                type="submit"
+                id="submitBtn"
+                disabled
+                class="flex-1 bg-green-600
+                       disabled:bg-gray-300
+                       text-white py-3 rounded-xl
+                       font-bold"
+              >
+                📤 Submit Report
+              </button>
+
+            </div>
+
+          </div>
+
+        </form>
+
+
+        <!-- MESSAGE -->
+
+        <div
+          id="message"
+          class="hidden mx-6 mb-6 p-4 rounded-xl"
+        ></div>
+
+      </section>
+
+
+      <!-- SIDE INFO -->
+
+      <aside class="space-y-6">
+
+
+        <!-- HOW IT WORKS -->
+
+        <section
+          class="bg-white rounded-2xl shadow-sm border p-6"
+        >
+
+          <h2 class="text-xl font-bold">
+            How It Works
+          </h2>
+
+
+          <div class="space-y-5 mt-5">
+
+
+            <div class="flex gap-3">
+
+              <span class="text-2xl">
+                📸
+              </span>
+
+              <div>
+
+                <h3 class="font-bold">
+                  Take a photo
+                </h3>
+
+                <p class="text-sm text-gray-500">
+                  Capture the garbage clearly.
+                </p>
+
+              </div>
+
+            </div>
+
+
+            <div class="flex gap-3">
+
+              <span class="text-2xl">
+                📝
+              </span>
+
+              <div>
+
+                <h3 class="font-bold">
+                  Add details
+                </h3>
+
+                <p class="text-sm text-gray-500">
+                  Explain the problem.
+                </p>
+
+              </div>
+
+            </div>
+
+
+            <div class="flex gap-3">
+
+              <span class="text-2xl">
+                📍
+              </span>
+
+              <div>
+
+                <h3 class="font-bold">
+                  Select location
+                </h3>
+
+                <p class="text-sm text-gray-500">
+                  Use GPS or the map.
+                </p>
+
+              </div>
+
+            </div>
+
+
+            <div class="flex gap-3">
+
+              <span class="text-2xl">
+                🧹
+              </span>
+
+              <div>
+
+                <h3 class="font-bold">
+                  Garbage gets cleaned
+                </h3>
+
+                <p class="text-sm text-gray-500">
+                  The team can act on your report.
+                </p>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- STATUS -->
+
+        <section
+          class="bg-green-700 text-white rounded-2xl p-6"
+        >
+
+          <div class="text-3xl">
+            🌱
+          </div>
+
+          <h2 class="font-bold text-xl mt-3">
+            Together We Can
+          </h2>
+
+          <p class="text-green-100 text-sm mt-2">
+            Every report helps create a cleaner
+            and healthier community.
+          </p>
+
+        </section>
+
+      </aside>
+
+    </div>
+
+  </main>
+
+
+  <!-- FOOTER -->
+
+  <footer
+    class="bg-gray-900 text-gray-400 text-center
+           py-6 mt-10"
+  >
+
+    <p class="font-bold text-white">
+      🗑️ CleanCity
+    </p>
+
+    <p class="text-xs mt-1">
+      Cleaner communities, together.
+    </p>
+
+  </footer>
+
+</div>
+
+
+
+<!-- =====================================================
+     ADMIN LOGIN PAGE
+===================================================== -->
+
+<div
+  id="loginPage"
+  class="page hidden-page
+         min-h-screen bg-gradient-to-br
+         from-green-700 to-emerald-500
+         items-center justify-center p-4"
+>
+
+
+  <div class="w-full max-w-md">
+
+    <div
+      class="bg-white rounded-3xl shadow-2xl overflow-hidden"
+    >
+
+
+      <div
+        class="bg-gray-900 text-white text-center p-8"
+      >
+
+        <div class="text-5xl">
+          🗑️
+        </div>
+
+        <h1 class="text-2xl font-bold mt-3">
+          CleanCity
+        </h1>
+
+        <p class="text-gray-400 text-sm">
+          Administrator Login
+        </p>
+
+      </div>
+
+
+      <form
+        id="loginForm"
+        class="p-6 sm:p-8"
+      >
+
+
+        <label class="block font-bold mb-2">
+          Username
+        </label>
+
+        <input
+          id="adminUsername"
+          type="text"
+          autocomplete="username"
+          placeholder="Enter username"
+          required
+          class="w-full border rounded-xl px-4 py-3
+                 mb-5 outline-none
+                 focus:ring-2 focus:ring-green-500"
+        >
+
+
+        <label class="block font-bold mb-2">
+          Password
+        </label>
+
+        <div class="relative mb-5">
+
+          <input
+            id="adminPassword"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter password"
+            required
+            class="w-full border rounded-xl px-4 py-3 pr-12
+                   outline-none
+                   focus:ring-2 focus:ring-green-500"
+          >
+
+          <button
+            type="button"
+            onclick="togglePassword()"
+            class="absolute right-3 top-3"
+          >
+            👁️
+          </button>
+
+        </div>
+
+
+        <div
+          id="loginError"
+          class="hidden bg-red-50 text-red-700
+                 border border-red-200 p-3
+                 rounded-xl text-sm mb-5"
+        ></div>
+
+
+        <button
+          type="submit"
+          class="w-full bg-green-600 hover:bg-green-700
+                 text-white py-3 rounded-xl font-bold"
+        >
+          🔐 Login
+        </button>
+
+
+        <button
+          type="button"
+          onclick="showUserPage()"
+          class="w-full text-gray-500 mt-5 text-sm"
+        >
+          ← Back to CleanCity
+        </button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     ADMIN DASHBOARD
+===================================================== -->
+
+<div
+  id="adminPage"
+  class="page hidden-page bg-gray-100"
+>
+
+
+  <!-- ADMIN NAVBAR -->
+
+  <header
+    class="bg-gray-900 text-white sticky top-0 z-50 shadow"
+  >
+
+    <div
+      class="max-w-7xl mx-auto px-4 sm:px-6 py-4"
+    >
+
+      <div
+        class="flex items-center justify-between"
+      >
+
+        <div class="flex items-center gap-3">
+
+          <div
+            class="w-11 h-11 bg-green-600
+                   rounded-xl flex items-center
+                   justify-center text-xl"
+          >
+            🗑️
+          </div>
+
+          <div>
+
+            <h1 class="font-bold">
+              CleanCity
+            </h1>
+
+            <p class="text-xs text-gray-400">
+              Admin Dashboard
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <button
+          onclick="logoutAdmin()"
+          class="bg-red-600 hover:bg-red-700
+                 px-4 py-2 rounded-lg
+                 font-bold text-sm"
+        >
+          Logout
+        </button>
+
+      </div>
+
+    </div>
+
+  </header>
+
+
+  <!-- ADMIN CONTENT -->
+
+  <main
+    class="max-w-7xl mx-auto px-4 sm:px-6 py-8"
+  >
+
+
+    <div class="mb-6">
+
+      <h2 class="text-3xl font-bold">
+        Dashboard
+      </h2>
+
+      <p class="text-gray-500">
+        Manage garbage reports from citizens.
+      </p>
+
+    </div>
+
+
+    <!-- STATS -->
+
+    <div
+      class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
+    >
+
+
+      <div class="admin-card bg-white rounded-2xl
+                  shadow-sm p-5">
+
+        <p class="text-sm text-gray-500">
+          Total Reports
+        </p>
+
+        <p
+          id="totalReports"
+          class="text-3xl font-bold mt-2"
+        >
+          0
+        </p>
+
+      </div>
+
+
+      <div class="admin-card bg-white rounded-2xl
+                  shadow-sm p-5">
+
+        <p class="text-sm text-gray-500">
+          Pending
+        </p>
+
+        <p
+          id="pendingReports"
+          class="text-3xl font-bold text-orange-500 mt-2"
+        >
+          0
+        </p>
+
+      </div>
+
+
+      <div class="admin-card bg-white rounded-2xl
+                  shadow-sm p-5">
+
+        <p class="text-sm text-gray-500">
+          In Progress
+        </p>
+
+        <p
+          id="progressReports"
+          class="text-3xl font-bold text-blue-600 mt-2"
+        >
+          0
+        </p>
+
+      </div>
+
+
+      <div class="admin-card bg-white rounded-2xl
+                  shadow-sm p-5">
+
+        <p class="text-sm text-gray-500">
+          Resolved
+        </p>
+
+        <p
+          id="resolvedReports"
+          class="text-3xl font-bold text-green-600 mt-2"
+        >
+          0
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- REPORTS -->
+
+    <section
+      class="bg-white rounded-2xl shadow-sm overflow-hidden"
+    >
+
+      <div
+        class="p-5 border-b flex flex-col
+               sm:flex-row sm:justify-between
+               gap-3"
+      >
+
+        <div>
+
+          <h2 class="text-xl font-bold">
+            Garbage Reports
+          </h2>
+
+          <p class="text-sm text-gray-500">
+            Review and update reports.
+          </p>
+
+        </div>
+
+
+        <div class="flex gap-2">
+
+          <select
+            id="filterStatus"
+            onchange="renderReports()"
+            class="border rounded-lg px-3 py-2"
+          >
+
+            <option value="all">
+              All
+            </option>
+
+            <option value="Pending">
+              Pending
+            </option>
+
+            <option value="In Progress">
+              In Progress
+            </option>
+
+            <option value="Resolved">
+              Resolved
+            </option>
+
+          </select>
+
+
+          <button
+            onclick="clearReports()"
+            class="bg-red-100 text-red-700
+                   px-3 py-2 rounded-lg font-bold"
+          >
+            Clear
+          </button>
+
+        </div>
+
+      </div>
+
+
+      <div
+        id="reportsContainer"
+        class="p-5"
+      >
+
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+
+
+<script>
+
+/* =====================================================
+   GLOBAL VARIABLES
+===================================================== */
+
+let currentStep = 1;
+
+let map = null;
+
+let marker = null;
+
+let selectedImage = null;
+
+
+/* =====================================================
+   PAGE NAVIGATION
+===================================================== */
+
+function hideAllPages() {
+
+  document
+    .getElementById("userPage")
+    .classList.add("hidden-page");
+
+  document
+    .getElementById("loginPage")
+    .classList.add("hidden-page");
+
+  document
+    .getElementById("adminPage")
+    .classList.add("hidden-page");
+
+}
+
+
+/* USER */
+
+function showUserPage() {
+
+  hideAllPages();
+
+  document
+    .getElementById("userPage")
+    .classList.remove("hidden-page");
+
+}
+
+
+/* LOGIN */
+
+function showAdminLogin() {
+
+  hideAllPages();
+
+  const page =
+    document.getElementById("loginPage");
+
+  page.classList.remove("hidden-page");
+
+  page.classList.add("flex");
+
+}
+
+
+/* DASHBOARD */
+
+function showAdminPage() {
+
+  hideAllPages();
+
+  document
+    .getElementById("adminPage")
+    .classList.remove("hidden-page");
+
+  renderReports();
+
+}
+
+
+/* =====================================================
+   PHOTO
+===================================================== */
+
+document
+  .getElementById("image")
+  .addEventListener(
+    "change",
+    function() {
+
+      const file =
+        this.files[0];
+
+      if (!file) {
+        return;
+      }
+
+
+      if (!file.type.startsWith("image/")) {
+
+        alert("Please select an image.");
+
+        return;
+
+      }
+
+
+      selectedImage = file;
+
+
+      const reader =
+        new FileReader();
+
+
+      reader.onload =
+        function(event) {
+
+          const preview =
+            document.getElementById(
+              "imagePreview"
+            );
+
+          preview.src =
+            event.target.result;
+
+          preview.classList.remove(
+            "hidden"
+          );
+
+
+          document
+            .getElementById("uploadText")
+            .classList.add("hidden");
+
+
+          document
+            .getElementById("removeImage")
+            .classList.remove("hidden");
+
+
+          document
+            .getElementById("photoNext")
+            .disabled = false;
+
+        };
+
+
+      reader.readAsDataURL(file);
+
+    }
+  );
+
+
+function removePhoto() {
+
+  selectedImage = null;
+
+  document
+    .getElementById("image")
+    .value = "";
+
+  document
+    .getElementById("imagePreview")
+    .classList.add("hidden");
+
+  document
+    .getElementById("uploadText")
+    .classList.remove("hidden");
+
+  document
+    .getElementById("removeImage")
+    .classList.add("hidden");
+
+  document
+    .getElementById("photoNext")
+    .disabled = true;
+
+}
+
+
+/* =====================================================
+   DESCRIPTION
+===================================================== */
+
+document
+  .getElementById("description")
+  .addEventListener(
+    "input",
+    function() {
+
+      const count =
+        this.value.length;
+
+      document
+        .getElementById("counter")
+        .textContent = count;
+
+
+      document
+        .getElementById("detailsNext")
+        .disabled =
+          this.value.trim().length < 5;
+
+    }
+  );
+
+
+/* =====================================================
+   STEPS
+===================================================== */
+
+function nextStep(step) {
+
+  if (step === 2) {
+
+    if (!selectedImage) {
+
+      alert("Please upload a photo first.");
+
+      return;
+
+    }
+
+  }
+
+
+  if (step === 3) {
+
+    const description =
+      document
+        .getElementById("description")
+        .value
+        .trim();
+
+
+    if (description.length < 5) {
+
+      alert(
+        "Please provide a description."
+      );
+
+      return;
+
+    }
+
+  }
+
+
+  document
+    .getElementById("photoStep")
+    .classList.add("hidden");
+
+  document
+    .getElementById("detailsStep")
+    .classList.add("hidden");
+
+  document
+    .getElementById("locationStep")
+    .classList.add("hidden");
+
+
+  if (step === 1) {
+
+    document
+      .getElementById("photoStep")
+      .classList.remove("hidden");
+
+  }
+
+
+  if (step === 2) {
+
+    document
+      .getElementById("detailsStep")
+      .classList.remove("hidden");
+
+  }
+
+
+  if (step === 3) {
+
+    document
+      .getElementById("locationStep")
+      .classList.remove("hidden");
+
+
+    setTimeout(
+      function() {
+
+        initializeMap();
+
+      },
+      100
+    );
+
+  }
+
+
+  currentStep = step;
+
+  updateSteps();
+
+}
+
+
+function updateSteps() {
+
+  for (
+    let i = 1;
+    i <= 3;
+    i++
+  ) {
+
+    const step =
+      document.getElementById(
+        "step" + i
+      );
+
+    step.classList.remove(
+      "active",
+      "done"
+    );
+
+
+    if (i < currentStep) {
+
+      step.classList.add("done");
+
+    }
+
+    if (i === currentStep) {
+
+      step.classList.add("active");
+
+    }
+
+  }
+
+
+  document
+    .getElementById("line1")
+    .classList.toggle(
+      "active",
+      currentStep > 1
+    );
+
+
+  document
+    .getElementById("line2")
+    .classList.toggle(
+      "active",
+      currentStep > 2
+    );
+
+}
+
+
+/* =====================================================
+   MAP
+===================================================== */
+
+function initializeMap() {
+
+  if (map) {
+
+    map.invalidateSize();
+
+    return;
+
+  }
+
+
+  // Default map position
+  // You can change this to your city.
+
+  const defaultLocation =
+    [18.5204, 73.8567];
+
+
+  map =
+    L.map("map")
+      .setView(
+        defaultLocation,
+        13
+      );
+
+
+  L.tileLayer(
+    "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+      maxZoom: 19,
+      attribution:
+        "&copy; OpenStreetMap contributors"
+    }
+  ).addTo(map);
+
+
+  map.on(
+    "click",
+    function(event) {
+
+      setLocation(
+        event.latlng.lat,
+        event.latlng.lng
+      );
+
+    }
+  );
+
+}
+
+
+/* =====================================================
+   LOCATION
+===================================================== */
+
+function setLocation(
+  latitude,
+  longitude,
+  accuracy = null
+) {
+
+  document
+    .getElementById("latitude")
+    .value = latitude;
+
+
+  document
+    .getElementById("longitude")
+    .value = longitude;
+
+
+  document
+    .getElementById("locationText")
+    .textContent =
+      `Selected: ${latitude.toFixed(6)},
+       ${longitude.toFixed(6)}`;
+
+
+  if (accuracy) {
+
+    document
+      .getElementById("accuracy")
+      .textContent =
+        `Accuracy: approximately ${Math.round(accuracy)} meters`;
+
+  }
+
+
+  if (marker) {
+
+    marker.setLatLng([
+      latitude,
+      longitude
+    ]);
+
+  } else {
+
+    marker =
+      L.marker([
+        latitude,
+        longitude
+      ])
+      .addTo(map);
+
+  }
+
+
+  map.setView(
+    [
+      latitude,
+      longitude
+    ],
+    16
+  );
+
+
+  document
+    .getElementById("submitBtn")
+    .disabled = false;
+
+}
+
+
+/* GPS */
+
+function getLocation() {
+
+  if (!navigator.geolocation) {
+
+    alert(
+      "Geolocation is not supported by your browser."
+    );
+
+    return;
+
+  }
+
+
+  const button =
+    document.querySelector(
+      "#locationStep button"
+    );
+
+
+  button.textContent =
+    "⏳ Locating...";
+
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(position) {
+
+      setLocation(
+        position.coords.latitude,
+        position.coords.longitude,
+        position.coords.accuracy
+      );
+
+
+      button.textContent =
+        "📍 Use My Location";
+
+    },
+
+
+    function(error) {
+
+      button.textContent =
+        "📍 Use My Location";
+
+
+      alert(
+        "Unable to get your location. Please select it manually on the map."
+      );
+
+    },
+
+
+    {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 0
+    }
+
+  );
+
+}
+
+
+/* =====================================================
+   SUBMIT REPORT
+===================================================== */
+
+document
+  .getElementById("reportForm")
+  .addEventListener(
+    "submit",
+    function(event) {
+
+      event.preventDefault();
+
+
+      const description =
+        document
+          .getElementById("description")
+          .value
+          .trim();
+
+
+      const latitude =
+        document
+          .getElementById("latitude")
+          .value;
+
+
+      const longitude =
+        document
+          .getElementById("longitude")
+          .value;
+
+
+      if (!selectedImage) {
+
+        alert("Please upload a photo.");
+
+        return;
+
+      }
+
+
+      if (!description) {
+
+        alert("Please add a description.");
+
+        return;
+
+      }
+
+
+      if (!latitude || !longitude) {
+
+        alert("Please select a location.");
+
+        return;
+
+      }
+
+
+      const submitButton =
+        document.getElementById(
+          "submitBtn"
+        );
+
+
+      submitButton.disabled = true;
+
+      submitButton.textContent =
+        "⏳ Submitting...";
+
+
+      const reader =
+        new FileReader();
+
+
+      reader.onload =
+        function(event) {
+
+          const report = {
+
+            id:
+              Date.now(),
+
+            image:
+              event.target.result,
+
+            description:
+              description,
+
+            latitude:
+              Number(latitude),
+
+            longitude:
+              Number(longitude),
+
+            status:
+              "Pending",
+
+            createdAt:
+              new Date().toISOString()
+
+          };
+
+
+          const reports =
+            JSON.parse(
+              localStorage.getItem(
+                "cleancity_reports"
+              ) || "[]"
+            );
+
+
+          reports.unshift(report);
+
+
+          localStorage.setItem(
+            "cleancity_reports",
+            JSON.stringify(reports)
+          );
+
+
+          showSuccess();
+
+
+          submitButton.disabled = false;
+
+          submitButton.textContent =
+            "📤 Submit Report";
+
+        };
+
+
+      reader.readAsDataURL(
+        selectedImage
+      );
+
+    }
+  );
+
+
+/* =====================================================
+   SUCCESS
+===================================================== */
+
+function showSuccess() {
+
+  const message =
+    document.getElementById(
+      "message"
+    );
+
+
+  message.className =
+    "mx-6 mb-6 p-5 rounded-xl bg-green-50 border border-green-200 text-green-700";
+
+
+  message.innerHTML = `
+
+    <div class="flex gap-3">
+
+      <div class="text-2xl">
+        ✅
+      </div>
+
+      <div>
+
+        <h3 class="font-bold">
+          Report Submitted Successfully!
+        </h3>
+
+        <p class="text-sm mt-1">
+          Thank you for helping keep the city clean.
+        </p>
+
+      </div>
+
+    </div>
+
+  `;
+
+
+  message.classList.remove(
+    "hidden"
+  );
+
+
+  document
+    .getElementById("reportForm")
+    .reset();
+
+
+  removePhoto();
+
+
+  document
+    .getElementById("latitude")
+    .value = "";
+
+
+  document
+    .getElementById("longitude")
+    .value = "";
+
+
+  document
+    .getElementById("locationText")
+    .textContent =
+      "No location selected.";
+
+
+  document
+    .getElementById("accuracy")
+    .textContent = "";
+
+
+  document
+    .getElementById("submitBtn")
+    .disabled = true;
+
+
+  setTimeout(
+    function() {
+
+      nextStep(1);
+
+      message.classList.add(
+        "hidden"
+      );
+
+    },
+    4000
+  );
+
+}
+
+
+/* =====================================================
+   ADMIN LOGIN
+===================================================== */
+
+document
+  .getElementById("loginForm")
+  .addEventListener(
+    "submit",
+    function(event) {
+
+      event.preventDefault();
+
+
+      const username =
+        document
+          .getElementById("adminUsername")
+          .value
+          .trim();
+
+
+      const password =
+        document
+          .getElementById("adminPassword")
+          .value;
+
+
+      /*
+        DEMO LOGIN
+
+        Username:
+        cleancity_admin
+
+        Password:
+        CleanCity@2026!Admin
+      */
+
+
+      if (
+        username === "cleancity_admin" &&
+        password === "CleanCity@2026!Admin"
+      ) {
+
+        sessionStorage.setItem(
+          "cleancity_admin",
+          "true"
+        );
+
+
+        document
+          .getElementById("loginError")
+          .classList.add(
+            "hidden"
+          );
+
+
+        showAdminPage();
+
+
+      } else {
+
+        const error =
+          document.getElementById(
+            "loginError"
+          );
+
+
+        error.textContent =
+          "Invalid username or password.";
+
+
+        error.classList.remove(
+          "hidden"
+        );
+
+      }
+
+    }
+  );
+
+
+/* PASSWORD */
+
+function togglePassword() {
+
+  const input =
+    document.getElementById(
+      "adminPassword"
+    );
+
+
+  input.type =
+    input.type === "password"
+      ? "text"
+      : "password";
+
+}
+
+
+/* =====================================================
+   ADMIN LOGOUT
+===================================================== */
+
+function logoutAdmin() {
+
+  sessionStorage.removeItem(
+    "cleancity_admin"
+  );
+
+  showUserPage();
+
+}
+
+
+/* =====================================================
+   ADMIN REPORTS
+===================================================== */
+
+function getReports() {
+
+  return JSON.parse(
+    localStorage.getItem(
+      "cleancity_reports"
+    ) || "[]"
+  );
+
+}
+
+
+function saveReports(reports) {
+
+  localStorage.setItem(
+    "cleancity_reports",
+    JSON.stringify(reports)
+  );
+
+}
+
+
+/* =====================================================
+   ADMIN DASHBOARD
+===================================================== */
+
+function renderReports() {
+
+  const reports =
+    getReports();
+
+
+  const total =
+    reports.length;
+
+
+  const pending =
+    reports.filter(
+      r => r.status === "Pending"
+    ).length;
+
+
+  const progress =
+    reports.filter(
+      r => r.status === "In Progress"
+    ).length;
+
+
+  const resolved =
+    reports.filter(
+      r => r.status === "Resolved"
+    ).length;
+
+
+  document
+    .getElementById("totalReports")
+    .textContent = total;
+
+
+  document
+    .getElementById("pendingReports")
+    .textContent = pending;
+
+
+  document
+    .getElementById("progressReports")
+    .textContent = progress;
+
+
+  document
+    .getElementById("resolvedReports")
+    .textContent = resolved;
+
+
+  const filter =
+    document
+      .getElementById("filterStatus")
+      .value;
+
+
+  const filtered =
+    filter === "all"
+      ? reports
+      : reports.filter(
+          r => r.status === filter
+        );
+
+
+  const container =
+    document.getElementById(
+      "reportsContainer"
+    );
+
+
+  if (!filtered.length) {
+
+    container.innerHTML = `
+
+      <div class="text-center py-16">
+
+        <div class="text-5xl">
+          📭
+        </div>
+
+        <h3 class="font-bold text-lg mt-3">
+          No Reports Found
+        </h3>
+
+        <p class="text-gray-500 text-sm">
+          Reports submitted by citizens will appear here.
+        </p>
+
+      </div>
+
+    `;
+
+    return;
+
+  }
+
+
+  container.innerHTML =
+    filtered
+      .map(
+        report => createReportCard(report)
+      )
+      .join("");
+
+}
+
+
+/* =====================================================
+   REPORT CARD
+===================================================== */
+
+function createReportCard(report) {
+
+  let statusClass =
+    "status-pending";
+
+
+  if (report.status === "In Progress") {
+
+    statusClass =
+      "status-progress";
+
+  }
+
+
+  if (report.status === "Resolved") {
+
+    statusClass =
+      "status-resolved";
+
+  }
+
+
+  return `
+
+    <article
+      class="border rounded-2xl p-4 mb-4
+             hover:shadow-md transition"
+    >
+
+      <div
+        class="flex flex-col md:flex-row gap-5"
+      >
+
+        <img
+          src="${report.image}"
+          alt="Garbage report"
+          class="w-full md:w-44 h-40
+                 object-cover rounded-xl"
+        >
+
+
+        <div class="flex-1">
+
+          <div
+            class="flex flex-wrap
+                   justify-between gap-2"
+          >
+
+            <h3 class="font-bold text-lg">
+              Garbage Report #${report.id}
+            </h3>
+
+            <span
+              class="${statusClass}
+                     px-3 py-1 rounded-full
+                     text-xs font-bold"
+            >
+              ${report.status}
+            </span>
+
+          </div>
+
+
+          <p class="text-gray-600 text-sm mt-3">
+            ${escapeHTML(
+              report.description
+            )}
+          </p>
+
+
+          <div
+            class="text-xs text-gray-500 mt-4 space-y-1"
+          >
+
+            <p>
+              📍 ${report.latitude.toFixed(6)},
+              ${report.longitude.toFixed(6)}
+            </p>
+
+            <p>
+              🕐 ${new Date(
+                report.createdAt
+              ).toLocaleString()}
+            </p>
+
+          </div>
+
+
+          <div class="flex flex-wrap gap-2 mt-4">
+
+            <select
+              onchange="changeReportStatus(
+                ${report.id},
+                this.value
+              )"
+              class="border rounded-lg px-3 py-2 text-sm"
+            >
+
+              <option
+                ${report.status === "Pending"
+                  ? "selected"
+                  : ""}
+              >
+                Pending
+              </option>
+
+              <option
+                ${report.status === "In Progress"
+                  ? "selected"
+                  : ""}
+              >
+                In Progress
+              </option>
+
+              <option
+                ${report.status === "Resolved"
+                  ? "selected"
+                  : ""}
+              >
+                Resolved
+              </option>
+
+            </select>
+
+
+            <button
+              onclick="deleteReport(${report.id})"
+              class="bg-red-100 text-red-700
+                     px-3 py-2 rounded-lg
+                     text-sm font-bold"
+            >
+              🗑️ Delete
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </article>
+
+  `;
+
+}
+
+
+/* =====================================================
+   CHANGE STATUS
+===================================================== */
+
+function changeReportStatus(
+  id,
+  status
+) {
+
+  const reports =
+    getReports();
+
+
+  const report =
+    reports.find(
+      r => r.id === id
+    );
+
+
+  if (!report) {
+    return;
+  }
+
+
+  report.status =
+    status;
+
+
+  saveReports(reports);
+
+  renderReports();
+
+}
+
+
+/* =====================================================
+   DELETE REPORT
+===================================================== */
+
+function deleteReport(id) {
+
+  if (
+    !confirm(
+      "Are you sure you want to delete this report?"
+    )
+  ) {
+
+    return;
+
+  }
+
+
+  const reports =
+    getReports()
+      .filter(
+        r => r.id !== id
+      );
+
+
+  saveReports(reports);
+
+  renderReports();
+
+}
+
+
+/* =====================================================
+   CLEAR ALL
+===================================================== */
+
+function clearReports() {
+
+  if (
+    !confirm(
+      "Delete ALL reports?"
+    )
+  ) {
+
+    return;
+
+  }
+
+
+  localStorage.removeItem(
+    "cleancity_reports"
+  );
+
+
+  renderReports();
+
+}
+
+
+/* =====================================================
+   SECURITY DISPLAY HELPER
+===================================================== */
+
+function escapeHTML(text) {
+
+  const div =
+    document.createElement(
+      "div"
+    );
+
+  div.textContent =
+    text;
+
+  return div.innerHTML;
+
+}
+
+
+/* =====================================================
+   INITIALIZATION
+===================================================== */
+
+showUserPage();
+
+
+</script>
+
+</body>
+</html>
